@@ -1,0 +1,41 @@
+name: notebooks-backend 
+
+services: 
+  notebooks:
+    build:
+      context: . 
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - 3000:80
+    environment:
+      - PORT=80
+      - DB_URL=mongodb://${NOTEBOOK_USER}:${NOTEBOOK_PASSWORD}@notebooks-db/${NOTEBOOK_DB}
+    networks:
+      - notebook-net
+    depends_on:
+      - notebooks-db
+    develop:
+      watch:
+        - action: sync
+          path: ./src 
+          target: /app/src
+  notebooks-db:
+    image: mongodb/mongodb-community-server:7.0-ubuntu2204
+    env_file:
+      - .env
+    volumes:
+      - type: volume
+        source: notebook-data
+        target: /data/db
+      - type: bind
+        source: ./db-config/mongo-init.js
+        target: /docker-entrypoint-initdb.d/mongo-init.js
+        read_only: true
+    networks:
+      - notebook-net
+
+volumes:
+  notebook-data:
+networks:
+  notebook-net:
